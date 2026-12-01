@@ -32,6 +32,10 @@ RUN apt-get update && apt-get install -y \
     # Python
     python3 \
     python3-pip \
+    # Frame/luma analysis (HDR black-level and encode-quality checks); apt, not pip,
+    # because Ubuntu 24.04 blocks system pip installs and there is no python3-venv
+    python3-numpy \
+    python3-pil \
     libmfx-gen1.2 \
     onevpl-tools \
     # Network tools
@@ -95,11 +99,13 @@ RUN curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg \
 # Make 'fd' available as 'fd' instead of 'fdfind'
 RUN ln -s $(which fdfind) /usr/local/bin/fd
 
-# Node 20 + npm globals
+# Node 20 + npm globals. Claude Code is deliberately NOT installed here: the native build
+# lives in the persistent home (~/.local/bin/claude) and self-updates, and an npm copy in
+# /usr/local/bin would come first on PATH and shadow it after every rebuild.
 RUN curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
     && apt-get update && apt-get install -y nodejs \
     && npm config set prefix /usr/local \
-    && npm install -g opencode-ai @anthropic-ai/claude-code pyright \
+    && npm install -g opencode-ai pyright \
     && npm cache clean --force \
     && rm -rf /var/lib/apt/lists/*
 ENV XDG_CACHE_HOME=/tmp/.cache
@@ -120,6 +126,17 @@ RUN curl -L https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp \
         | tar xz -C /usr/local/bin lazygit \
     && curl -fsSL https://github.com/astral-sh/ruff/releases/latest/download/ruff-x86_64-unknown-linux-gnu.tar.gz \
         | tar xz --strip-components=1 -C /usr/local/bin ruff-x86_64-unknown-linux-gnu/ruff
+
+# dovi_tool: inspect Dolby Vision RPU/profile (about half the 4K library is DV). Release
+# assets embed the version and the tag has no "v" prefix, so resolve the tag first.
+# The tarball stores the binary as "./dovi_tool", and GNU tar matches member names
+# literally, so the extract below must say "./dovi_tool". `--version` makes the build
+# fail loudly if the tarball layout ever changes.
+RUN DOVI_VERSION=$(curl -fsSL https://api.github.com/repos/quietvoid/dovi_tool/releases/latest \
+        | grep '"tag_name"' | sed 's/.*"\([^"]*\)".*/\1/' | head -1) \
+    && curl -fsSL "https://github.com/quietvoid/dovi_tool/releases/download/${DOVI_VERSION}/dovi_tool-${DOVI_VERSION}-x86_64-unknown-linux-musl.tar.gz" \
+        | tar xz -C /usr/local/bin ./dovi_tool \
+    && dovi_tool --version
 
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod +x /usr/local/bin/entrypoint.sh

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-This repo defines a Docker "toolbox" image (`droptablestar/toolbox`) based on Ubuntu 24.04. It includes dev tools (git, gh, Node.js 20, Python 3, Docker CLI, ripgrep, fd), media tools (ffmpeg, yt-dlp, mkvtoolnix, handbrake-cli), Intel GPU drivers, and global npm packages (`claude-code`, `opencode-ai`).
+This repo defines a Docker "toolbox" image (`droptablestar/toolbox`) based on Ubuntu 24.04. It includes dev tools (git, gh, Node.js 20, Python 3, Docker CLI, ripgrep, fd), media tools (ffmpeg, yt-dlp, mkvtoolnix, handbrake-cli, dovi_tool), Python analysis libraries (numpy, Pillow), Intel GPU drivers, and global npm packages (`opencode-ai`, `pyright`). Claude Code is NOT in the image: the native build lives in the persistent home (`~/.local/bin/claude`) and self-updates; an npm copy in `/usr/local/bin` would shadow it.
 
 ## Commands
 

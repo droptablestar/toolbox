@@ -1,2 +1,6 @@
 home/
 .claude/
+screenshots/
+testclips/
+# stale copies of infra runbook pages; the live ones are served from the nginx appdata folder
+artifacts/
